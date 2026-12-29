@@ -1,0 +1,3 @@
+# Generated PokéAPI database/export artifacts (tracked in git, not formatted)
+db/
+.cache/

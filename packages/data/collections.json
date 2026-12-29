@@ -1,0 +1,10 @@
+{
+  "collections": [
+    {
+      "slug": "starters",
+      "title": "Starters",
+      "description": "First-partner Pok\u00e9mon by generation.",
+      "ids": ["bulbasaur", "charmander", "squirtle"]
+    }
+  ]
+}

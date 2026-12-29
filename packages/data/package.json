@@ -1,0 +1,22 @@
+{
+  "name": "@awesome-pokedex/data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test pokeapi.test.ts",
+    "sync:pokeapi": "node scripts/sync-pokeapi.ts",
+    "sync:images": "node scripts/sync-pokeapi.ts --download-images",
+    "typecheck": "tsc --noEmit",
+    "lint": "prettier --check .",
+    "format": "prettier --write .",
+    "sync:pokeapi:images": "node scripts/sync-pokeapi.ts --download-images",
+    "export:docslite:jsonl": "node scripts/export-docslite-jsonl.ts",
+    "export:monsters": "node scripts/export-monsters.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,4 @@
+# Local resumable PokéAPI fetch cache and interrupted database temporaries
+.cache/
+db/.pokeapi-*.docslite
+db/.pokeapi-*.docslite.lock

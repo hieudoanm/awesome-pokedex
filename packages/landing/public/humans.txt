@@ -1,0 +1,9 @@
+/* TEAM */
+Project: Awesome Pokédex
+Site: https://hieudoanm.github.io/awesome-pokedex/
+Source: https://github.com/hieudoanm/awesome-pokedex
+
+/* SITE */
+Last update: 2026-12-06
+Language: English
+Doctype: HTML5

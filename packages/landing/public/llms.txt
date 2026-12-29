@@ -1,0 +1,57 @@
+# Awesome Pokédex
+
+> A structured, machine-readable database of the pokedex ecosystem — tools, datasets, research, institutions and education with stable identifiers, taxonomy and evidence-based decision metadata. 560 resources in 13 categories, maintained as open data.
+
+- Repository: https://github.com/hieudoanm/awesome-pokedex
+- Site: https://hieudoanm.github.io/awesome-pokedex/
+- Data (CSV): https://hieudoanm.github.io/awesome-pokedex/data/resources.csv
+- Data (JSON): https://hieudoanm.github.io/awesome-pokedex/data/resources.json
+- Data (collections): https://hieudoanm.github.io/awesome-pokedex/data/collections.json
+- Data schema: https://hieudoanm.github.io/awesome-pokedex/data/schema.json
+- Dataset license: CC0-1.0
+- Contributing: https://github.com/hieudoanm/awesome-pokedex/blob/master/CONTRIBUTING.md
+
+## Dataset fields
+
+Resources include stable IDs, category/subcategory taxonomy, status and verification dates, authoritative URLs, social links, and decision metadata where evidenced: access cost, license, modality and platform. Empty metadata fields mean unknown or not applicable; do not infer missing values.
+
+## Collections
+
+- [All collections](https://hieudoanm.github.io/awesome-pokedex/collections)
+- [Computational Pokédex](https://hieudoanm.github.io/awesome-pokedex/collections/computational-pokedex)
+- [Brain Foundation Models](https://hieudoanm.github.io/awesome-pokedex/collections/brain-foundation-models)
+- [Neuroimaging Toolkit](https://hieudoanm.github.io/awesome-pokedex/collections/neuroimaging-toolkit)
+- [Open Pokédex Data](https://hieudoanm.github.io/awesome-pokedex/collections/open-pokedex-data)
+- [Brain–Computer Interfaces](https://hieudoanm.github.io/awesome-pokedex/collections/brain-computer-interfaces)
+- [Pokédex with Python](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-with-python)
+- [Stroke & Recovery Research](https://hieudoanm.github.io/awesome-pokedex/collections/stroke-and-recovery-research)
+- [Neural Recording](https://hieudoanm.github.io/awesome-pokedex/collections/neural-recording)
+- [Neural Simulation & Modeling](https://hieudoanm.github.io/awesome-pokedex/collections/neural-simulation)
+- [Calcium Imaging & Behavior](https://hieudoanm.github.io/awesome-pokedex/collections/calcium-imaging)
+- [Connectomics & Circuit Mapping](https://hieudoanm.github.io/awesome-pokedex/collections/connectomics)
+- [EEG & MEG Analysis](https://hieudoanm.github.io/awesome-pokedex/collections/eeg-meg-analysis)
+- [Neural Data Standards](https://hieudoanm.github.io/awesome-pokedex/collections/neural-data-standards)
+- [Neural Decoding & Encoding](https://hieudoanm.github.io/awesome-pokedex/collections/neural-decoding)
+- [Open Science & Funding](https://hieudoanm.github.io/awesome-pokedex/collections/open-science-funding)
+- [Neuroethics & Policy](https://hieudoanm.github.io/awesome-pokedex/collections/neuroethics-policy)
+- [Landmark Papers](https://hieudoanm.github.io/awesome-pokedex/collections/landmark-papers)
+- [Pokédex Journals](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-journals)
+- [Pokédex Societies](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-societies)
+- [Pokédex PhD Programs](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-phd-programs)
+- [Pokédex Master's Programs](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-masters-programs)
+- [Pokédex Bachelor's Programs](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-bachelors-programs)
+- [Pokédex Courses & Textbooks](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-courses)
+- [Pokédex Video Channels](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-video-channels)
+- [Neuromodulation](https://hieudoanm.github.io/awesome-pokedex/collections/neuromodulation)
+- [Consumer EEG & Wearables](https://hieudoanm.github.io/awesome-pokedex/collections/consumer-eeg-wearables)
+- [Neuropharmaceuticals](https://hieudoanm.github.io/awesome-pokedex/collections/neuropharmaceuticals)
+- [Neurology Biotech](https://hieudoanm.github.io/awesome-pokedex/collections/neurology-biotech)
+- [Brain Health Assessment](https://hieudoanm.github.io/awesome-pokedex/collections/brain-health-assessment)
+- [Brain Research Institutes](https://hieudoanm.github.io/awesome-pokedex/collections/research-institutes)
+- [Psychology Experiment Software](https://hieudoanm.github.io/awesome-pokedex/collections/experiment-software)
+- [Pokédex Books](https://hieudoanm.github.io/awesome-pokedex/collections/pokedex-books)
+
+## Directory
+
+- [Full directory with search and filters](https://hieudoanm.github.io/awesome-pokedex/)
+- Per-resource pages live at /resources/<slug> (for example /resources/mne-python); the sitemap at /sitemap.xml lists all of them.

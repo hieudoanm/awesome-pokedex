@@ -1,0 +1,97 @@
+name: CI / Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: false
+        default: latest
+      download_images:
+        description: Mirror sprite binaries into the database (slow)
+        required: false
+        default: false
+        type: boolean
+  # Weekly data refresh — Sundays at 05:11 UTC.
+  schedule:
+    - cron: '11 5 * * 0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build data artifacts and release
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js via ovm
+        uses: hieudoanm/open.version.manager@master
+        with:
+          install: node
+
+      - name: Install docslite CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          asset="cli-docslite-x86_64-unknown-linux-gnu"
+          gh release download latest \
+            --repo hieudoanm/docslite \
+            --pattern "$asset" \
+            --dir /tmp/docslite-dist \
+            --clobber
+          install -m 0755 "/tmp/docslite-dist/$asset" "$HOME/.local/bin/docslite"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          docslite --version
+
+      - name: Restore ingestion cache
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            packages/data/.cache
+            packages/data/db/pokeapi.docslite
+          key: pokeapi-ingest-${{ github.run_id }}
+          restore-keys: pokeapi-ingest-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync PokéAPI into docslite
+        working-directory: packages/data
+        run: |
+          if [ "${{ inputs.download_images }}" = "true" ]; then
+            node scripts/sync-pokeapi.ts --download-images
+          else
+            node scripts/sync-pokeapi.ts
+          fi
+
+      - name: Export pokemon.jsonl
+        working-directory: packages/data
+        run: node scripts/export-docslite-jsonl.ts
+
+      - name: Verify artifacts
+        run: |
+          ls -lh packages/data/db/pokeapi.docslite packages/data/db/pokemon.jsonl
+          test -s packages/data/db/pokeapi.docslite
+          test -s packages/data/db/pokemon.jsonl
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ inputs.tag || 'latest' }}"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" \
+            --title "awesome-pokedex data ($tag)" \
+            --notes-file RELEASE.md \
+            packages/data/db/pokeapi.docslite \
+            packages/data/db/pokemon.jsonl

@@ -1,0 +1,294 @@
+// Regenerate the root README.md as an awesome-list from resources.csv.
+// Run: node scripts/to-readme.ts  (Node 26 strips types natively)
+// The README is GENERATED — edit resources.csv / collections.json, not this file.
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { listCategories, parseResources } from '../resources.ts';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const CSV_PATH = join(HERE, '..', 'resources.csv');
+const COLLECTIONS_PATH = join(HERE, '..', 'collections.json');
+const README_PATH = join(HERE, '..', '..', '..', 'README.md');
+
+const REPO = 'https://github.com/hieudoanm/awesome-pokedex';
+const SITE = 'https://hieudoanm.github.io/awesome-pokedex';
+
+const SOCIAL_LABELS = [
+  ['githubUrl', 'GitHub'],
+  ['linkedinUrl', 'LinkedIn'],
+  ['instagramUrl', 'Instagram'],
+  ['twitterUrl', 'X'],
+  ['youtubeUrl', 'YouTube'],
+] as const;
+
+const items = parseResources(readFileSync(CSV_PATH, 'utf8'));
+const categories = listCategories(items);
+const countries = new Set(items.map((item) => item.country)).size;
+const types = [...new Set(items.map((item) => item.type))].sort();
+const subcategories = new Set(items.map((item) => item.subcategory)).size;
+
+const collections = (
+  JSON.parse(readFileSync(COLLECTIONS_PATH, 'utf8')) as {
+    collections: {
+      slug: string;
+      title: string;
+      description: string;
+      ids: string[];
+    }[];
+  }
+).collections;
+
+const tagText = (value: string): string => value.split(';').join('/');
+
+const sentence = (text: string): string =>
+  /[.!?]$/.test(text) ? text : `${text}.`;
+
+const entryLine = (item: (typeof items)[number]): string => {
+  const links = SOCIAL_LABELS.filter(([key]) => item[key] !== '')
+    .map(([key, label]) => `[${label}](${item[key]})`)
+    .join(' · ');
+  const location = [item.city, item.country].filter(Boolean).join(', ');
+  const metadata = [
+    item.access === '' ? '' : `access:${item.access}`,
+    item.license === '' ? '' : `license:${item.license}`,
+    item.platform === '' ? '' : `platform:${tagText(item.platform)}`,
+    item.modality === '' ? '' : `modality:${tagText(item.modality)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const parts = [
+    `- [${item.name}](${item.url}) - ${sentence(item.description)}`,
+    location === '' ? '' : `_${location}_`,
+    metadata === '' ? '' : `(${metadata})`,
+    links,
+  ].filter((part) => part !== '');
+  return sentence(parts.join(' · '));
+};
+
+const groupBySubcategory = (
+  categoryItems: (typeof items)[number][]
+): [string, (typeof items)[number][]][] => {
+  const groups = new Map<string, (typeof items)[number][]>();
+  for (const item of categoryItems) {
+    const key = item.subcategory || 'General';
+    const group = groups.get(key) ?? [];
+    group.push(item);
+    groups.set(key, group);
+  }
+  return [...groups.entries()];
+};
+
+const sections = categories
+  .map((category) => {
+    const categoryItems = items.filter((item) => item.category === category);
+    const groups = groupBySubcategory(categoryItems)
+      .map(
+        ([subcategory, group]) =>
+          `### ${subcategory}\n\n${group.map(entryLine).join('\n')}\n`
+      )
+      .join('\n');
+    return `## ${category}\n\n${groups}`;
+  })
+  .join('\n');
+
+// GitHub heading anchors: lowercase, strip punctuation, each space → '-'
+// (no collapsing — "Books & Papers" anchors to #books--papers).
+const slugify = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/ /g, '-');
+
+const countByCategory = (name: string): number =>
+  items.filter((item) => item.category === name).length;
+
+const markdownTable = (
+  headers: string[],
+  rows: string[][],
+  rightAlignedColumns: number[] = []
+): string => {
+  const widths = headers.map((header, index) =>
+    Math.max(header.length, 3, ...rows.map((row) => row[index].length))
+  );
+  const renderRow = (row: string[]): string =>
+    `| ${row
+      .map((cell, index) =>
+        rightAlignedColumns.includes(index)
+          ? cell.padStart(widths[index])
+          : cell.padEnd(widths[index])
+      )
+      .join(' | ')} |`;
+  const separator = widths.map((width, index) =>
+    rightAlignedColumns.includes(index)
+      ? `${'-'.repeat(width - 1)}:`
+      : '-'.repeat(width)
+  );
+  return [
+    renderRow(headers),
+    `| ${separator.join(' | ')} |`,
+    ...rows.map(renderRow),
+  ].join('\n');
+};
+
+// Category navigation table: name (anchor link) + resource count.
+const categoryNav = markdownTable(
+  ['Category', 'Resources'],
+  categories.map((cat) => [cat, String(countByCategory(cat))]),
+  [1]
+);
+
+const contents = [
+  'Overview',
+  'At a glance',
+  'Explore categories',
+  'Featured collections',
+  'Featured resources',
+  'News',
+  'Resource directory',
+  ...categories,
+  'Inclusion criteria',
+  'About',
+]
+  .map((heading) => `- [${heading}](#${slugify(heading)})`)
+  .join('\n');
+
+const atAGlance = markdownTable(
+  ['', '', '', ''],
+  [
+    [
+      `**${items.length}** resources`,
+      `**${categories.length}** categories`,
+      `**${types.length}** types`,
+      `**${countries}** countries`,
+    ],
+  ]
+);
+
+// One entry per name; prefer the non-paper/software record when a name
+// appears both as a methods paper and as the tool itself.
+const byName = new Map<string, (typeof items)[number]>();
+for (const item of items) {
+  const existing = byName.get(item.name);
+  if (
+    !existing ||
+    (existing.type === 'Paper' && item.type !== 'Paper') ||
+    (existing.type === 'Book' && item.type !== 'Book' && item.type !== 'Paper')
+  ) {
+    byName.set(item.name, item);
+  }
+}
+const FEATURED_NAMES = [
+  'MNE-Python',
+  'OpenNeuro',
+  'fMRIPrep',
+  'Brian2',
+  'CEBRA',
+  'Neuralink',
+  'Human Connectome Project',
+  'DeepLabCut',
+];
+const featured = FEATURED_NAMES.flatMap((name) => {
+  const item = byName.get(name);
+  return item ? [item] : [];
+});
+
+const collectionLines = collections
+  .map(
+    (c) =>
+      `- [${c.title}](${SITE}/collections/${c.slug}) - ${sentence(c.description)}`
+  )
+  .join('\n');
+
+const featuredLines = featured
+  .map(
+    (item) =>
+      `- [${item.name}](${SITE}/resources/${item.slug}) - ${sentence(`${item.description} (${item.type})`)}`
+  )
+  .join('\n');
+
+const badge = (label: string, value: string, color: string): string =>
+  `![${label}](https://img.shields.io/badge/${label}-${value}-${color})`;
+
+const markdown = `# Awesome Pokédex [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
+
+${badge('resources', String(items.length), '2dd4bf')} ${badge('categories', String(categories.length), '7c6cf0')} [![Contributors](https://img.shields.io/github/contributors/${REPO.replace('https://github.com/', '')})](${REPO}/graphs/contributors) [![Stars](https://img.shields.io/github/stars/${REPO.replace('https://github.com/', '')}?style=flat)](${REPO})
+
+![Awesome Pokédex — a structured pokedex database](assets/branding/svg/og.svg)
+
+A structured, machine-readable database of the pokedex ecosystem.
+
+Discover the tools, data, research, institutions and technologies shaping our understanding of the brain — with stable identifiers, taxonomy, verification metadata and reusable open-data exports.
+
+
+## Contents
+
+${contents}
+
+## Overview
+
+Awesome Pokédex is a curated, community-maintained database of the pokedex ecosystem: companies and startups, open-source software, datasets and repositories, education and degree programs, journals and societies, research institutes, funding bodies, neuroethics organisations, and landmark books and papers. It is built for students, researchers, developers, clinicians and anyone exploring how we study the brain.
+
+The catalogue is maintained as structured data — one row per resource in \`packages/data/resources.csv\` — and rendered both here and on the searchable website. Beyond names, descriptions and links, entries can carry decision metadata such as access cost, license, pokedex modality and implementation platform when those facts are supported by authoritative sources. The same canonical data powers CSV, JSON and SQLite exports, making the project reusable as a dataset rather than only readable as a list.
+
+## At a glance
+
+${atAGlance}
+
+## Explore categories
+
+${categoryNav}
+
+## Featured collections
+
+${collectionLines}
+
+_Browse all collections on the [website](${SITE}/collections) — maintained in \`packages/data/collections.json\`._
+
+## Featured resources
+
+${featuredLines}
+
+## News
+
+The [news feed](${SITE}/news) tracks announcements and press coverage from across the pokedex industry — brain–computer interfaces, neurotechnology, neuropharma and neuroimaging — sourced from company newsrooms (Neuralink, Synchron, Motif Neurotech, Science Corporation, Cognixion, Neurosity) and major outlets. Items live in \`packages/landing/public/data/news.csv\`, sorted newest-first.
+
+## Resource directory
+
+The full catalogue below is generated from \`packages/data/resources.csv\`. Parenthesised values are labelled decision metadata for access cost, license, implementation platform and pokedex modality when available. The [website](${SITE}) adds full-text search across those fields, filtering by type and country, structured detail pages, and machine-readable CSV/JSON downloads.
+
+${sections}
+---
+
+## Contributing
+
+Help grow the pokedex ecosystem database. Contributions of useful software, datasets, research, educational materials and organisations are welcome — use the resource-specific issue forms to submit a resource, correct metadata or report a stale entry, or add it directly in a pull request.
+
+- Entries live in \`packages/data/resources.csv\` — one row per resource, see [CONTRIBUTING.md](CONTRIBUTING.md) for the format.
+- Curated collections live in \`packages/data/collections.json\`.
+- The README is generated by \`packages/data/scripts/to-readme.ts\` — edit the data files, not this file.
+
+## Inclusion criteria
+
+A resource belongs in the directory when it:
+
+- Is relevant to pokedex or a closely related discipline.
+- Has a clear, publicly accessible primary source (website, repository, paper or DOI).
+- Is useful for research, education, development or clinical applications.
+- Has an accurate, concise description — no marketing copy.
+- Is not already listed (check the \`url\` column for duplicates).
+
+## About
+
+Awesome Pokédex exists to make the pokedex landscape navigable and computable: a single, structured, openly licensed map of the tools, data and people shaping brain research. The project is maintained by [@hieudoanm](https://github.com/hieudoanm) and the community; entries are added and reviewed through resource-specific issue intake and pull requests.
+
+Data sources: \`packages/data/resources.csv\` (resources), \`packages/data/collections.json\` (collections). Exports are generated into the landing site, this README and \`resources.db\` — all reproducible via the scripts in \`packages/data/scripts/\`.
+`;
+
+writeFileSync(README_PATH, markdown);
+console.log(
+  `wrote README.md — ${items.length} entries across ${categories.length} categories`
+);
