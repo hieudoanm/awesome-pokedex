@@ -7,12 +7,13 @@ SQLite, and rendered as a fast static site.
 > Scaffold stage: the dataset and landing are being built out. See
 > [`docs/`](docs/README.md) for the full specification.
 
-## Shape
+## Use it
 
-- `packages/data` — flat-file sources of truth + validation/export scripts
-- `packages/landing` — Next.js static export → GitHub Pages
-- `assets/` — branding pipeline (SVG masters → PNG/ICO)
-- `docs/` — numbered product/engineering specification (00–12)
+- **Browse** — the static explorer at
+  [hieudoanm.github.io/awesome-pokedex](https://hieudoanm.github.io/awesome-pokedex/)
+- **Consume** — the JSON exports per entity, or the single SQLite database,
+  for your own apps, bots and analyses. Every fact carries its source game
+  generation, and the dataset is validated in CI on every change.
 
 ## License
 
