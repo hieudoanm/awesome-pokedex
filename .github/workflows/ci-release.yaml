@@ -54,7 +54,7 @@ jobs:
           docslite --version
 
       - name: Restore ingestion cache
-        uses: actions/cache@v4.3.0
+        uses: actions/cache@v6.1.0
         with:
           path: |
             packages/data/.cache
@@ -84,14 +84,39 @@ jobs:
           test -s packages/data/db/pokeapi.docslite
           test -s packages/data/db/pokemon.jsonl
 
-      - name: Publish release
+      - name: Download macOS app artifacts (ci-native-desktop-macos)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist
+          sha="${{ github.sha }}"
+          run_id=$(gh api "repos/${{ github.repository }}/actions/workflows/ci-native-desktop-macos.yaml/runs?head_sha=${sha}&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty' || true)
+          if [ -z "$run_id" ]; then
+            run_id=$(gh api "repos/${{ github.repository }}/actions/workflows/ci-native-desktop-macos.yaml/runs?branch=master&status=success&per_page=1" \
+              --jq '.workflow_runs[0].id // empty' || true)
+          fi
+          if [ -z "$run_id" ]; then
+            echo "::warning::No successful ci-native-desktop-macos run found; releasing data artifacts only"
+            exit 0
+          fi
+          gh run download "${run_id}" --name pokebar-macos-arm64 --dir dist
+
+      - name: Delete existing release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="${{ inputs.tag || 'latest' }}"
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$tag" \
-            --title "awesome-pokedex data ($tag)" \
-            --notes-file RELEASE.md \
-            packages/data/db/pokeapi.docslite \
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3.1.1
+        with:
+          tag_name: ${{ inputs.tag || 'latest' }}
+          name: awesome-pokedex (${{ inputs.tag || 'latest' }})
+          body_path: RELEASE.md
+          files: |
+            packages/data/db/pokeapi.docslite
             packages/data/db/pokemon.jsonl
+            dist/*.zip
+            dist/*.sha256

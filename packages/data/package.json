@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "sync:pokeapi:images": "node scripts/sync-pokeapi.ts --download-images",
     "export:docslite:jsonl": "node scripts/export-docslite-jsonl.ts",
-    "export:monsters": "node scripts/export-monsters.ts"
+    "export:monsters": "node scripts/export-monsters.ts",
+    "download:front-sprites": "node scripts/download-front-sprites.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

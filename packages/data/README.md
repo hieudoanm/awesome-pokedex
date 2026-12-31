@@ -13,7 +13,8 @@ not downloaded by default.
 ```bash
 pnpm sync:pokeapi             # refresh db/pokeapi.docslite
 pnpm export:docslite:jsonl    # refresh db/*.jsonl from the docslite database
-pnpm sync:pokeapi:images      # optional explicit sprite mirror (not default)
+pnpm download:front-sprites   # mirror front_default sprites to packages/assets/images/front
+pnpm sync:pokeapi:images      # optional explicit full sprite mirror (not default)
 ```
 
 Generated outputs in `db/`:
@@ -24,9 +25,15 @@ Generated outputs in `db/`:
 - `pokemon.jsonl` — one Pokémon document per line
 - `sync_metadata.jsonl` — one metadata document per line
 
-The database files are generated but intentionally trackable in git. The
-resumable API cache in `.cache/` is local-only and ignored. Set `DOCS_LITE_BIN`
-to override the docslite executable path.
+The database files are generated local artifacts and are gitignored; CI
+publishes refreshed copies as release assets. The resumable API cache in
+`.cache/` is also local-only and ignored. Set `DOCS_LITE_BIN` to override the
+docslite executable path.
+
+`packages/assets/images/front/` contains one `<id>.png` per available
+`front_default` sprite. PokéAPI currently exposes those sprites for 1,343 of
+1,351 records; the eight Koraidon/Miraidon form records without upstream front
+sprites are skipped.
 
 ## Curated directory dataset
 

@@ -4,9 +4,12 @@ export interface PocketMonster {
   id: number;
   name: string;
   sprite: string | null;
+  speciesId: number;
+  evolutionIds: number[];
 }
 
-export const getMonsters = (): PocketMonster[] => monstersJson as PocketMonster[];
+export const getMonsters = (): PocketMonster[] =>
+  monstersJson as PocketMonster[];
 
 export const formatMonsterName = (name: string): string =>
   name

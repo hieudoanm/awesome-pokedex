@@ -11,8 +11,20 @@ vi.mock('next/navigation', () => ({
 
 describe('MonsterGrid', () => {
   const monsters = [
-    { id: 1, name: 'bulbasaur', sprite: 'https://example.com/1.png' },
-    { id: 25, name: 'pikachu', sprite: null },
+    {
+      id: 1,
+      name: 'bulbasaur',
+      sprite: 'https://example.com/1.png',
+      speciesId: 1,
+      evolutionIds: [1],
+    },
+    {
+      id: 25,
+      name: 'pikachu',
+      sprite: null,
+      speciesId: 25,
+      evolutionIds: [25],
+    },
   ];
 
   it('renders names, dex numbers and sprites', () => {

@@ -1,0 +1,84 @@
+name: CI / Native Desktop macOS
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: ['master']
+    paths:
+      - 'packages/apps/native/desktop/macos/**'
+      - 'packages/landing/src/data/pocket-monsters.json'
+      - '.github/workflows/ci-native-desktop-macos.yaml'
+  pull_request:
+    paths:
+      - 'packages/apps/native/desktop/macos/**'
+      - 'packages/landing/src/data/pocket-monsters.json'
+      - '.github/workflows/ci-native-desktop-macos.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-native-desktop-macos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Pokebar.app
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js via ovm
+        uses: hieudoanm/open.version.manager@master
+        with:
+          install: node
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore sprite mirror
+        uses: actions/cache@v6.1.0
+        with:
+          path: packages/assets/images/front
+          key: pokedex-front-sprites-v1-${{ hashFiles('packages/landing/src/data/pocket-monsters.json') }}
+          restore-keys: pokedex-front-sprites-v1-
+
+      - name: Download front sprites
+        run: pnpm --filter @awesome-pokedex/data download:front-sprites
+
+      - name: Run unit tests and enforce coverage gate
+        working-directory: packages/apps/native/desktop/macos
+        run: ./scripts/check-coverage.sh
+
+      - name: Build the app bundle
+        working-directory: packages/apps/native/desktop/macos
+        run: make build
+
+      - name: Verify bundle
+        run: |
+          app="packages/apps/native/desktop/macos/build/Pokebar.app"
+          test -x "$app/Contents/MacOS/Pokebar"
+          test -f "$app/Contents/Resources/pocket-monsters.json"
+          test -f "$app/Contents/Resources/front/1.png"
+          plutil -lint "$app/Contents/Info.plist"
+          codesign --verify --deep --strict "$app" 2>&1 || true
+
+      - name: Archive bundle
+        working-directory: packages/apps/native/desktop/macos
+        run: |
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Pokebar.app dist/Pokebar-macos-arm64.zip
+          shasum -a 256 dist/Pokebar-macos-arm64.zip \
+            > dist/Pokebar-macos-arm64.zip.sha256
+          ls -lh dist/
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: pokebar-macos-arm64
+          path: packages/apps/native/desktop/macos/dist/
+          retention-days: 30

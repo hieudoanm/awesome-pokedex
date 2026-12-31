@@ -14,6 +14,10 @@ SQLite, and rendered as a fast static site.
 - **Consume** — the JSON exports per entity, or the single SQLite database,
   for your own apps, bots and analyses. Every fact carries its source game
   generation, and the dataset is validated in CI on every change.
+- **Pokebar for macOS** — build the offline AppKit team builder in
+  [`packages/apps/native/desktop/macos`](packages/apps/native/desktop/macos/README.md)
+  with `make run`; it provides animated Touch Bar Pokémon and a persistent
+  transparent Dock companion
 
 ## License
 

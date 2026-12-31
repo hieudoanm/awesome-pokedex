@@ -1,17 +1,17 @@
 # AGENTS.md — awesome-pokedex
 
-Curated pokedex directory: `packages/data/resources.csv` is the source of
-truth; `packages/landing` renders it as a searchable static site on GitHub
-Pages. The README explains what the project is; this file explains how to change
-it.
+Curated pokedex directory: `packages/data/resources.csv` is the source of truth;
+`packages/landing` renders it as a searchable static site on GitHub Pages. The
+README explains what the project is; this file explains how to change it.
 
 ## Structure
 
 ```text
 awesome-pokedex/
 ├── packages/
-│   ├── data/          # @awesome-pokedex/data — resources.csv, collections.json, scripts
-│   └── landing/       # @awesome-pokedex/landing — Next.js 16 static export
+│   ├── data/                      # @awesome-pokedex/data — PokéAPI ingestion, validation, export scripts
+│   ├── landing/                   # @awesome-pokedex/landing — Next.js 16 static export
+│   └── apps/native/desktop/macos/ # SwiftPM/AppKit Pokebar app
 ├── assets/            # branding SVG sources + rasterise/sync scripts
 └── .github/workflows/ # CI
 ```
@@ -29,6 +29,10 @@ pnpm lint           # eslint / prettier --check
 pnpm lint:awesome   # official Awesome README lint
 pnpm test           # vitest (serialised)
 pnpm format         # prettier --write
+
+# Pokebar macOS app
+cd packages/apps/native/desktop/macos && make build   # build Pokebar.app
+cd packages/apps/native/desktop/macos && make run     # build and open
 
 # data package
 pnpm --filter @awesome-pokedex/data validate      # schema + data checks
