@@ -50,6 +50,7 @@ export const metadata: Metadata = {
       'Companies, tools, datasets, courses and communities across the pokedex landscape — structured, searchable and machine-readable.',
     images: ['/og.png'],
   },
+  twitter: { card: 'summary_large_image', images: ['/og.png'] },
 };
 
 const JSON_LD = {
