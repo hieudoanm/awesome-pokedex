@@ -6,7 +6,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: TouchBarWindow?
     private var keyMonitor: Any?
     private let store = PokemonStore()
-    private lazy var touchBarController = TouchBarController(store: store)
+    private lazy var touchBarController = TouchBarController(
+        teamStore: teamStore,
+        evolutionCycler: evolutionCycler
+    )
     private lazy var teamStore = TeamStore(
         pokemonStore: store,
         userDefaults: .standard
@@ -21,15 +24,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         teamStore: teamStore,
         evolutionCycler: evolutionCycler
     )
+    private lazy var menuBarController = MenuBarController(
+        teamStore: teamStore,
+        evolutionCycler: evolutionCycler
+    )
+    private lazy var teamAnalyzer = TeamAnalyzer(store: store)
+    private let analysisView = TeamAnalysisView()
+    private let dockTerminationController = DockTerminationController()
     private let titleLabel = NSTextField(labelWithString: "Pokebar Team Builder")
     private let hintLabel = NSTextField(labelWithString: "")
+    private lazy var generationPoolControl = GenerationPoolControl(
+        selectedGeneration: teamStore.generationFilter
+    )
 
     func applicationDidFinishLaunching(_: Notification) {
         NSApp.setActivationPolicy(.regular)
         installMenu()
 
         let mainWindow = TouchBarWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 780, height: 280),
+            contentRect: NSRect(x: 0, y: 0, width: 980, height: 560),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -62,13 +75,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         bottomBarController.onSelectSlot = { [weak self] slot in
             self?.openChooser(for: slot)
         }
-        touchBarController.onChange = { [weak self] in
-            self?.renderTeamSurfaces()
+        touchBarController.onSelectSlot = { [weak self] slot in
+            self?.openChooser(for: slot)
+        }
+        menuBarController.onShowTeamBuilder = { [weak self] in
+            self?.showTeamBuilder()
+        }
+        menuBarController.onToggleBottomBar = { [weak self] in
+            guard let self else { return }
+            bottomBarController.toggleVisibility()
+            menuBarController.setBottomBarVisible(bottomBarController.isVisible)
+        }
+        menuBarController.onQuit = { [weak self] in
+            self?.quitApplication()
+        }
+        analysisView.onOptimizeEmptySlots = { [weak self] in
+            self?.optimizeEmptySlots()
+        }
+        analysisView.onRebuildTeam = { [weak self] in
+            self?.confirmRebuildOptimizedTeam()
+        }
+        generationPoolControl.onSelectGeneration = { [weak self] generation in
+            guard let self else { return }
+            chooserController.hide()
+            teamStore.selectGenerationFilter(generation)
         }
 
         evolutionCycler.start()
         installKeyboardMonitor()
         bottomBarController.show()
+        menuBarController.show()
         renderTeamSurfaces()
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -77,24 +113,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         false
     }
 
+    func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
+        let reply = dockTerminationController.terminationReply()
+        if reply == .terminateCancel {
+            enterMenuBarMode()
+        }
+        return reply
+    }
+
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         if window?.isVisible != true {
-            window?.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            showTeamBuilder()
         }
         return true
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard sender === window else { return true }
-        sender.orderOut(nil)
-        bottomBarController.show()
+        enterMenuBarMode()
         return false
     }
 
     func windowWillClose(_ notification: Notification) {
         guard notification.object as? NSWindow === window else { return }
-        bottomBarController.show()
+        enterMenuBarMode()
     }
 
     private func renderTeamSurfaces() {
@@ -102,10 +144,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             hintLabel.stringValue = loadError
         } else {
             hintLabel.stringValue =
-                "Click a slot to choose a base Pokémon by generation · ←/→ switch slots · space random · return edit"
+                "Click a slot to choose a base Pokémon · ←/→ switch slots · space random · return edit · optimize or rebuild below"
         }
         teamSlotsView.render()
         bottomBarController.render()
+        touchBarController.render()
+        menuBarController.render()
+        analysisView.render(analysis: teamAnalyzer.analyze(slots: teamStore.slots))
+    }
+
+    private func enterMenuBarMode() {
+        window?.orderOut(nil)
+        chooserController.hide()
+        bottomBarController.show()
+        menuBarController.show()
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    private func showTeamBuilder() {
+        NSApp.setActivationPolicy(.regular)
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func optimizeEmptySlots() {
+        let optimized = makeTeamOptimizer().optimizedTeam(preserving: teamStore.slots)
+        teamStore.assignAll(optimized)
+    }
+
+    private func makeTeamOptimizer() -> TeamOptimizer {
+        TeamOptimizer(
+            candidates: teamStore.availableBaseMonsters(),
+            analyzer: teamAnalyzer
+        )
+    }
+
+    private func confirmRebuildOptimizedTeam() {
+        if teamStore.slots.allSatisfy({ $0 == nil }) {
+            rebuildOptimizedTeam()
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = "Replace the current team?"
+        let scope = teamStore.generationFilter?.menuTitle ?? "all generations"
+        alert.informativeText =
+            "Pokebar will build a new optimized six-Pokémon team from \(scope). Use Optimize Empty Slots if you want to keep the current assignments."
+        alert.addButton(withTitle: "Rebuild Team")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        rebuildOptimizedTeam()
+    }
+
+    private func rebuildOptimizedTeam() {
+        let empty = Array(repeating: PocketMonster?.none, count: TeamStore.slotCount)
+        teamStore.assignAll(makeTeamOptimizer().optimizedTeam(preserving: empty))
     }
 
     private func openChooser(for slot: Int) {
@@ -121,11 +213,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hintLabel.alignment = .center
 
         teamSlotsView.render()
-        let content = NSStackView(views: [titleLabel, teamSlotsView, hintLabel])
+        analysisView.widthAnchor.constraint(equalToConstant: 880).isActive = true
+        let content = NSStackView(views: [
+            titleLabel,
+            generationPoolControl,
+            teamSlotsView,
+            analysisView,
+            hintLabel,
+        ])
         content.orientation = .vertical
         content.alignment = .centerX
-        content.spacing = 12
-        content.edgeInsets = NSEdgeInsets(top: 38, left: 24, bottom: 20, right: 24)
+        content.spacing = 14
+        content.edgeInsets = NSEdgeInsets(top: 38, left: 32, bottom: 24, right: 32)
         return GlassEffect.windowBackground(containing: content)
     }
 
@@ -170,9 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func assignRandomBaseMonster() {
-        let bases = PokemonGeneration.allCases.flatMap {
-            teamStore.baseMonsters(in: $0)
-        }
+        let bases = teamStore.availableBaseMonsters()
         if let monster = bases.randomElement() {
             teamStore.assign(monster)
         }
@@ -182,13 +279,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(
-            withTitle: "Quit Pokebar",
-            action: #selector(NSApplication.terminate(_:)),
+        let quitItem = NSMenuItem(
+            title: "Quit Pokebar",
+            action: #selector(quitApplication),
             keyEquivalent: "q"
         )
+        quitItem.target = self
+        appMenu.addItem(quitItem)
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
         NSApp.mainMenu = mainMenu
+    }
+
+    @objc private func quitApplication() {
+        dockTerminationController.approveTermination()
+        NSApp.terminate(nil)
     }
 }

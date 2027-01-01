@@ -44,6 +44,28 @@ final class PocketMonsterTests: XCTestCase {
         XCTAssertEqual(decoded[0].sprite, "https://example.test/1.png")
     }
 
+    func testDecodingReadsTypesAndBaseStats() throws {
+        let json = try XCTUnwrap("""
+        [{
+          "id": 1,
+          "name": "bulbasaur",
+          "types": ["grass", "poison"],
+          "baseStats": {
+            "hp": 45,
+            "attack": 49,
+            "defense": 49,
+            "specialAttack": 65,
+            "specialDefense": 65,
+            "speed": 45
+          }
+        }]
+        """.data(using: .utf8))
+        let decoded = try JSONDecoder().decode([PocketMonster].self, from: json)
+        XCTAssertEqual(decoded[0].types, ["grass", "poison"])
+        XCTAssertEqual(decoded[0].baseStats?.specialAttack, 65)
+        XCTAssertEqual(decoded[0].baseStats?.total, 318)
+    }
+
     func testDecodingToleratesMissingSprite() throws {
         let json = try XCTUnwrap("""
         [{"id": 10001, "name": "koraidon-form"}]

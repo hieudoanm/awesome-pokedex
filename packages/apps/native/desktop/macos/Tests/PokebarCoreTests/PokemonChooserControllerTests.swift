@@ -39,6 +39,45 @@ final class PokemonChooserControllerTests: XCTestCase {
         XCTAssertEqual(controller.testWindow?.isVisible, false)
     }
 
+    func testHideOrdersChooserOutWithoutClosingIt() {
+        let controller = PokemonChooserController(teamStore: makeTeam())
+        controller.show(for: 0)
+        XCTAssertEqual(controller.testWindow?.isVisible, true)
+        controller.hide()
+        XCTAssertEqual(controller.testWindow?.isVisible, false)
+        controller.show(for: 0)
+        XCTAssertEqual(controller.testWindow?.isVisible, true)
+        controller.testWindow?.close()
+    }
+
+    func testGenerationPoolLocksChooserToSelectedGeneration() {
+        let team = makeTeam()
+        team.selectGenerationFilter(.two)
+        let controller = PokemonChooserController(teamStore: team)
+        controller.show(for: 0)
+        defer { controller.testWindow?.close() }
+        XCTAssertEqual(controller.testGenerationPopup.indexOfSelectedItem, 1)
+        XCTAssertFalse(controller.testGenerationPopup.isEnabled)
+        XCTAssertEqual(controller.testSearchField.placeholderString, "Search Generation II")
+        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [152])
+    }
+
+    func testGenerationPoolRejectsOutsideMonsterSelection() {
+        let team = makeTeam()
+        team.selectGenerationFilter(.two)
+        let controller = PokemonChooserController(teamStore: team)
+        controller.show(for: 0)
+        defer { controller.testWindow?.close() }
+        let valid = flattenButtons(in: controller.testGridStack).first
+        let outside = NSButton()
+        outside.tag = 1
+        outside.target = valid?.target as? NSObject
+        outside.action = valid?.action
+        outside.performClick(nil)
+        XCTAssertNil(team.slots[0])
+        XCTAssertEqual(controller.testWindow?.isVisible, true)
+    }
+
     func testGenerationChangeRebuildsRows() {
         let team = makeTeam()
         let controller = PokemonChooserController(teamStore: team)
@@ -90,25 +129,31 @@ final class PokemonChooserControllerTests: XCTestCase {
         let button = flattenButtons(in: controller.testGridStack).first
         let card = button?.superview as? PokemonChooserCard
         XCTAssertNotNil(card)
-        XCTAssertEqual(card?.bounds.width, 112)
-        XCTAssertEqual(card?.bounds.height, 132)
+        XCTAssertEqual(card?.bounds.width, 128)
+        XCTAssertEqual(card?.bounds.height, 144)
+        XCTAssertEqual(card?.testContentInsets.top, 14)
+        XCTAssertEqual(card?.testContentInsets.left, 16)
+        XCTAssertEqual(card?.testContentInsets.bottom, 14)
+        XCTAssertEqual(card?.testContentInsets.right, 16)
         XCTAssertEqual(card?.testNameLabel.stringValue, "Bulbasaur")
         XCTAssertEqual(card?.testNameLabel.alignment, .center)
         XCTAssertEqual(button?.toolTip, "Choose #0001 Bulbasaur")
         XCTAssertEqual(button?.isBordered, false)
     }
 
-    func testSearchFiltersBasePokemonAcrossAllGenerations() {
+    func testSearchFiltersBasePokemonWithinSelectedGeneration() {
         let team = makeTeam()
         let controller = PokemonChooserController(teamStore: team)
         controller.show(for: 0)
         defer { controller.testWindow?.close() }
         controller.searchForTesting("chiko")
-        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [152])
-        XCTAssertFalse(controller.testGenerationPopup.isEnabled)
-        controller.searchForTesting("")
-        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [1, 4])
+        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [])
         XCTAssertTrue(controller.testGenerationPopup.isEnabled)
+        selectGeneration(at: 1, in: controller)
+        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [152])
+        XCTAssertTrue(controller.testGenerationPopup.isEnabled)
+        controller.searchForTesting("")
+        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [152])
     }
 
     func testSearchMatchesDexNumberAndShowsEmptyState() {
@@ -116,14 +161,25 @@ final class PokemonChooserControllerTests: XCTestCase {
         let controller = PokemonChooserController(teamStore: team)
         controller.show(for: 0)
         defer { controller.testWindow?.close() }
-        controller.searchForTesting("15")
-        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [152])
+        controller.searchForTesting("1")
+        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [1])
+        controller.searchForTesting("#0001")
+        XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [1])
+        selectGeneration(at: 1, in: controller)
         controller.searchForTesting("#0152")
         XCTAssertEqual(flattenButtons(in: controller.testGridStack).map(\.tag), [152])
         controller.searchForTesting("missing")
         XCTAssertTrue(flattenButtons(in: controller.testGridStack).isEmpty)
         let labels = flattenLabels(in: controller.testGridStack)
         XCTAssertEqual(labels.last?.stringValue, "No base Pokémon match this search")
+    }
+
+    private func selectGeneration(at index: Int, in controller: PokemonChooserController) {
+        controller.testGenerationPopup.selectItem(at: index)
+        _ = controller.testGenerationPopup.target?.perform(
+            controller.testGenerationPopup.action,
+            with: controller.testGenerationPopup
+        )
     }
 
     private func flattenButtons(in view: NSView) -> [NSButton] {

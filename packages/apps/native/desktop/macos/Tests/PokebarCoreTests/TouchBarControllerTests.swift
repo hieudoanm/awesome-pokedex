@@ -4,105 +4,87 @@ import XCTest
 
 @MainActor
 final class TouchBarControllerTests: XCTestCase {
-    func testTouchBarDeclaresNavigationAndEvolutionItems() {
-        let controller = TouchBarController(store: makeStore())
+    func testTouchBarDeclaresOnlyTheTeamItem() {
+        let controller = makeContext().controller
         let touchBar = controller.makeTouchBar()
-        XCTAssertEqual(touchBar.defaultItemIdentifiers.count, 6)
-        XCTAssertTrue(touchBar.defaultItemIdentifiers.contains(.monsterEvolution))
+        XCTAssertEqual(touchBar.defaultItemIdentifiers, [.monsterTeam])
     }
 
-    func testEvolutionItemUsesHorizontalSpriteStrip() {
-        let controller = TouchBarController(store: makeStore())
-        let touchBar = controller.makeTouchBar()
-        let item = controller.touchBar(touchBar, makeItemForIdentifier: .monsterEvolution)
-        let stack = item?.view as? NSStackView
-        XCTAssertNotNil(stack)
-        XCTAssertEqual(stack?.orientation, .horizontal)
-        XCTAssertEqual(stack?.arrangedSubviews.count, 3)
+    func testTeamItemUsesSharedStripAndUnknownIdentifierReturnsNil() {
+        let context = makeContext()
+        let touchBar = context.controller.makeTouchBar()
+        let item = context.controller.touchBar(touchBar, makeItemForIdentifier: .monsterTeam)
+        XCTAssertTrue(item?.view === context.controller.testTeamStrip)
+        let unknown = NSTouchBarItem.Identifier("unknown")
+        XCTAssertNil(context.controller.touchBar(touchBar, makeItemForIdentifier: unknown))
     }
 
-    func testNavigationUpdatesRenderedName() {
-        let controller = TouchBarController(store: makeStore())
-        controller.render()
-        XCTAssertEqual(controller.testNameLabel.stringValue, "#0001 Bulbasaur")
-        controller.showNext()
-        XCTAssertEqual(controller.testNameLabel.stringValue, "#0002 Ivysaur")
+    func testTeamStripShowsSixPlaceholdersAndForwardsSelection() {
+        let context = makeContext()
+        context.controller.render()
+        var selected: [Int] = []
+        context.controller.onSelectSlot = { selected.append($0) }
+        let buttons = teamButtons(in: context.controller)
+
+        XCTAssertEqual(buttons.count, 6)
+        XCTAssertEqual(buttons[3].toolTip, "Empty slot 4 — choose a Pokémon")
+        XCTAssertNotNil(buttons[3].image)
+        XCTAssertEqual(context.controller.testTeamStrip.testAnimatorCount, 0)
+        buttons[3].performClick(nil)
+        XCTAssertEqual(selected, [3])
+    }
+
+    func testFilledSlotUsesCurrentEvolutionStageAndActiveBorder() throws {
+        let context = makeContext()
+        try context.team.assign(XCTUnwrap(context.team.monster(withID: 1)), to: 0)
+        context.controller.render()
+        var buttons = teamButtons(in: context.controller)
+        XCTAssertEqual(buttons[0].toolTip, "#0001 Bulbasaur — edit slot 1")
+        XCTAssertTrue(buttons[0].isBordered)
+        XCTAssertEqual(context.controller.testTeamStrip.testAnimatorCount, 1)
+
+        context.cycler.advanceForTesting()
+        context.controller.render()
+        buttons = teamButtons(in: context.controller)
+        XCTAssertEqual(buttons[0].toolTip, "#0002 Ivysaur — edit slot 1")
+
+        context.team.selectSlot(2)
+        context.controller.render()
+        buttons = teamButtons(in: context.controller)
+        XCTAssertFalse(buttons[0].isBordered)
+        XCTAssertTrue(buttons[2].isBordered)
     }
 
     func testMakeTouchBarCachesInstance() {
-        let controller = TouchBarController(store: makeStore())
+        let controller = makeContext().controller
         XCTAssertTrue(controller.makeTouchBar() === controller.makeTouchBar())
     }
 
-    func testNavigationItemsUseButtonsAndUnknownIdentifierReturnsNil() {
-        let controller = TouchBarController(store: makeStore())
-        let touchBar = controller.makeTouchBar()
-        for (identifier, selector) in [
-            (NSTouchBarItem.Identifier.previousMonster, #selector(TouchBarController.showPrevious)),
-            (NSTouchBarItem.Identifier.nextMonster, #selector(TouchBarController.showNext)),
-            (NSTouchBarItem.Identifier.randomMonster, #selector(TouchBarController.showRandom)),
-        ] {
-            let item = controller.touchBar(touchBar, makeItemForIdentifier: identifier)
-            let button = item?.view as? NSButton
-            XCTAssertNotNil(button)
-            XCTAssertEqual(button?.action, selector)
-            XCTAssertTrue(button?.target === controller)
-        }
-        let unknown = NSTouchBarItem.Identifier("unknown")
-        XCTAssertNil(controller.touchBar(touchBar, makeItemForIdentifier: unknown))
+    private func teamButtons(in controller: TouchBarController) -> [NSButton] {
+        controller.testTeamStrip.arrangedSubviews.compactMap { $0 as? NSButton }
     }
 
-    func testImageNameAndEvolutionItemsUseSharedViews() {
-        let controller = TouchBarController(store: makeStore())
-        let touchBar = controller.makeTouchBar()
-        XCTAssertTrue(
-            controller.touchBar(touchBar, makeItemForIdentifier: .monsterImage)?.view
-                === controller.testSpriteView
-        )
-        XCTAssertTrue(
-            controller.touchBar(touchBar, makeItemForIdentifier: .monsterName)?.view
-                === controller.testNameLabel
-        )
-        XCTAssertTrue(
-            controller.touchBar(touchBar, makeItemForIdentifier: .monsterEvolution)?.view
-                === controller.testEvolutionStack
-        )
+    private struct Context {
+        let team: TeamStore
+        let cycler: EvolutionCycleController
+        let controller: TouchBarController
     }
 
-    func testPreviousWrapsAndRandomChangesSelection() {
-        let controller = TouchBarController(store: makeStore())
-        var notifications = 0
-        controller.onChange = { notifications += 1 }
-        controller.render()
-        controller.showPrevious()
-        XCTAssertEqual(controller.testNameLabel.stringValue, "#0003 Venusaur")
-        controller.showRandom()
-        XCTAssertNotEqual(controller.testNameLabel.stringValue, "#0003 Venusaur")
-        XCTAssertEqual(notifications, 2)
-    }
-
-    func testSelectingEvolutionSpriteNavigatesToThatStage() {
-        let controller = TouchBarController(store: makeStore())
-        controller.render()
-        let buttons = controller.testEvolutionStack.arrangedSubviews.compactMap { $0 as? NSButton }
-        XCTAssertEqual(buttons.count, 3)
-        buttons[1].performClick(nil)
-        XCTAssertEqual(controller.testNameLabel.stringValue, "#0002 Ivysaur")
-        XCTAssertTrue(buttons[1].toolTip?.contains("Ivysaur") == true)
-    }
-
-    func testEmptyStoreRendersNoDataState() {
-        let controller = TouchBarController(store: PokemonStore(monsters: []))
-        controller.render()
-        XCTAssertNil(controller.testSpriteView.image)
-        XCTAssertEqual(controller.testNameLabel.stringValue, "No data")
-    }
-
-    private func makeStore() -> PokemonStore {
-        PokemonStore(monsters: [
+    private func makeContext() -> Context {
+        let store = PokemonStore(monsters: [
             PocketMonster(id: 1, name: "bulbasaur", speciesId: 1, evolutionIds: [1, 2, 3]),
             PocketMonster(id: 2, name: "ivysaur", speciesId: 2, evolutionIds: [1, 2, 3]),
             PocketMonster(id: 3, name: "venusaur", speciesId: 3, evolutionIds: [1, 2, 3]),
         ])
+        let team = TeamStore(pokemonStore: store)
+        let cycler = EvolutionCycleController(store: store)
+        return Context(
+            team: team,
+            cycler: cycler,
+            controller: TouchBarController(
+                teamStore: team,
+                evolutionCycler: cycler
+            )
+        )
     }
 }

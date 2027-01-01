@@ -16,6 +16,28 @@ final class SpriteIconRendererTests: XCTestCase {
         XCTAssertNotEqual(frames[0].tiffRepresentation, frames[2].tiffRepresentation)
     }
 
+    func testMenuBarAnimationFramesUseSquareCanvasAndDistinctPositions() throws {
+        let image = try makeImageWithOpaqueCenter()
+        let monster = PocketMonster(id: 98768, name: "menutest")
+        let frames = SpriteIconRenderer.menuBarAnimationFrames(
+            for: monster,
+            image: image
+        )
+        XCTAssertEqual(frames.count, 8)
+        XCTAssertTrue(frames.allSatisfy { $0.size == NSSize(width: 22, height: 22) })
+        XCTAssertNotEqual(frames[0].tiffRepresentation, frames[2].tiffRepresentation)
+    }
+
+    func testResizedCopyUsesRequestedDimensions() throws {
+        let image = try makeImageWithOpaqueCenter()
+        let resized = SpriteIconRenderer.resizedCopy(
+            of: image,
+            size: NSSize(width: 24, height: 24)
+        )
+        XCTAssertEqual(resized.size, NSSize(width: 24, height: 24))
+        XCTAssertNotNil(resized.tiffRepresentation)
+    }
+
     func testTouchBarAnimationFramesAreEmptyWithoutDecodableImage() {
         let monster = PocketMonster(id: 98767, name: "emptytest")
         XCTAssertTrue(SpriteIconRenderer.touchBarAnimationFrames(for: monster, image: nil).isEmpty)

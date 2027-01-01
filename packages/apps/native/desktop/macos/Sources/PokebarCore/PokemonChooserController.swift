@@ -29,9 +29,13 @@ public final class PokemonChooserController: NSObject {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    public func hide() {
+        window?.orderOut(nil)
+    }
+
     private func makeWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 680, height: 560),
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
@@ -75,7 +79,7 @@ public final class PokemonChooserController: NSObject {
     }
 
     private func configureSearchField() {
-        searchField.placeholderString = "Search all base Pokémon"
+        searchField.placeholderString = "Search selected generation"
         searchField.target = self
         searchField.action = #selector(searchChanged)
         searchField.sendsWholeSearchString = false
@@ -91,6 +95,14 @@ public final class PokemonChooserController: NSObject {
     }
 
     private func selectGenerationForActiveSlot() {
+        if let lockedGeneration = teamStore.generationFilter {
+            generationPopup.selectItem(at: lockedGeneration.rawValue - 1)
+            generationPopup.isEnabled = false
+            searchField.placeholderString = "Search \(lockedGeneration.title)"
+            return
+        }
+        generationPopup.isEnabled = true
+        searchField.placeholderString = "Search selected generation"
         let generation = teamStore.activeMonster.map {
             PokemonGeneration.generation(for: $0.id)
         } ?? .one
@@ -133,9 +145,7 @@ public final class PokemonChooserController: NSObject {
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
         let generation = selectedGeneration()
-        let candidates = query.isEmpty
-            ? teamStore.baseMonsters(in: generation)
-            : PokemonGeneration.allCases.flatMap { teamStore.baseMonsters(in: $0) }
+        let candidates = teamStore.baseMonsters(in: generation)
         guard !query.isEmpty else { return candidates }
         let numericQuery = Int(query.replacingOccurrences(of: "#", with: ""))
         return candidates.filter { monster in
@@ -165,13 +175,12 @@ public final class PokemonChooserController: NSObject {
     }
 
     @objc private func searchChanged() {
-        generationPopup.isEnabled = searchField.stringValue
-            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         renderGrid()
     }
 
     @objc private func selectMonster(_ sender: NSButton) {
-        guard let monster = teamStore.monster(withID: sender.tag) else { return }
+        guard let monster = teamStore.monster(withID: sender.tag),
+              teamStore.isInGenerationPool(monster) else { return }
         teamStore.assign(monster, to: slotIndex)
         window?.close()
     }

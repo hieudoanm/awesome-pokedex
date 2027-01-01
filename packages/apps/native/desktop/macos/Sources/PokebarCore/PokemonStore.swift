@@ -1,24 +1,59 @@
 import AppKit
 
+public struct BaseStats: Decodable, Equatable, Sendable {
+    public let hp: Int
+    public let attack: Int
+    public let defense: Int
+    public let specialAttack: Int
+    public let specialDefense: Int
+    public let speed: Int
+
+    public init(
+        hp: Int,
+        attack: Int,
+        defense: Int,
+        specialAttack: Int,
+        specialDefense: Int,
+        speed: Int
+    ) {
+        self.hp = hp
+        self.attack = attack
+        self.defense = defense
+        self.specialAttack = specialAttack
+        self.specialDefense = specialDefense
+        self.speed = speed
+    }
+
+    public var total: Int {
+        hp + attack + defense + specialAttack + specialDefense + speed
+    }
+}
+
 public struct PocketMonster: Decodable, Equatable, Sendable {
     public let id: Int
     public let name: String
     public let sprite: String?
     public let speciesId: Int
     public let evolutionIds: [Int]
+    public let types: [String]
+    public let baseStats: BaseStats?
 
     public init(
         id: Int,
         name: String,
         sprite: String? = nil,
         speciesId: Int? = nil,
-        evolutionIds: [Int]? = nil
+        evolutionIds: [Int]? = nil,
+        types: [String] = [],
+        baseStats: BaseStats? = nil
     ) {
         self.id = id
         self.name = name
         self.sprite = sprite
         self.speciesId = speciesId ?? id
         self.evolutionIds = evolutionIds ?? [id]
+        self.types = types
+        self.baseStats = baseStats
     }
 
     enum CodingKeys: String, CodingKey {
@@ -27,6 +62,8 @@ public struct PocketMonster: Decodable, Equatable, Sendable {
         case sprite
         case speciesId
         case evolutionIds
+        case types
+        case baseStats
     }
 
     public init(from decoder: Decoder) throws {
@@ -37,6 +74,8 @@ public struct PocketMonster: Decodable, Equatable, Sendable {
         speciesId = try container.decodeIfPresent(Int.self, forKey: .speciesId) ?? id
         evolutionIds =
             try container.decodeIfPresent([Int].self, forKey: .evolutionIds) ?? [id]
+        types = try container.decodeIfPresent([String].self, forKey: .types) ?? []
+        baseStats = try container.decodeIfPresent(BaseStats.self, forKey: .baseStats)
     }
 
     public var displayName: String {

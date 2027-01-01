@@ -12,14 +12,14 @@ enum PokemonChooserLayout {
             gridStack.leadingAnchor.constraint(equalTo: document.leadingAnchor),
             gridStack.trailingAnchor.constraint(equalTo: document.trailingAnchor),
             gridStack.bottomAnchor.constraint(equalTo: document.bottomAnchor),
-            gridStack.widthAnchor.constraint(equalToConstant: 624),
+            gridStack.widthAnchor.constraint(equalToConstant: 696),
         ])
 
         let scrollView = NSScrollView()
         scrollView.documentView = document
         scrollView.hasVerticalScroller = true
         scrollView.borderType = .lineBorder
-        scrollView.widthAnchor.constraint(equalToConstant: 640).isActive = true
+        scrollView.widthAnchor.constraint(equalToConstant: 720).isActive = true
         scrollView.heightAnchor.constraint(equalToConstant: 440).isActive = true
         return scrollView
     }

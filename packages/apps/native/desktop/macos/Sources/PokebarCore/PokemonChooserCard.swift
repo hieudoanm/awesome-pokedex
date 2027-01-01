@@ -5,6 +5,7 @@ final class PokemonChooserCard: NSView {
     let button: NSButton
     private let nameLabel = NSTextField(labelWithString: "")
     private var trackingArea: NSTrackingArea?
+    private let contentInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
 
     init(
         monster: PocketMonster,
@@ -13,7 +14,7 @@ final class PokemonChooserCard: NSView {
         action: Selector
     ) {
         button = NSButton()
-        super.init(frame: NSRect(x: 0, y: 0, width: 112, height: 132))
+        super.init(frame: NSRect(x: 0, y: 0, width: 128, height: 144))
         configureCard(monster: monster, image: image)
         configureButton(monster: monster, target: target, action: action)
     }
@@ -48,8 +49,8 @@ final class PokemonChooserCard: NSView {
     private func configureCard(monster: PocketMonster, image: NSImage?) {
         wantsLayer = true
         layer?.cornerRadius = 14
-        widthAnchor.constraint(equalToConstant: 112).isActive = true
-        heightAnchor.constraint(equalToConstant: 132).isActive = true
+        widthAnchor.constraint(equalToConstant: 128).isActive = true
+        heightAnchor.constraint(equalToConstant: 144).isActive = true
 
         let imageView = NSImageView()
         imageView.image = image
@@ -69,9 +70,9 @@ final class PokemonChooserCard: NSView {
         content.orientation = .vertical
         content.alignment = .centerX
         content.spacing = 3
-        content.edgeInsets = NSEdgeInsets(top: 6, left: 8, bottom: 7, right: 8)
-        content.widthAnchor.constraint(equalToConstant: 112).isActive = true
-        content.heightAnchor.constraint(equalToConstant: 132).isActive = true
+        content.edgeInsets = contentInsets
+        content.widthAnchor.constraint(equalToConstant: 128).isActive = true
+        content.heightAnchor.constraint(equalToConstant: 144).isActive = true
 
         let glass = GlassEffect.wrap(
             content,
@@ -115,4 +116,5 @@ final class PokemonChooserCard: NSView {
 
     /// Test seams — internal, exercised through @testable import.
     var testNameLabel: NSTextField { nameLabel }
+    var testContentInsets: NSEdgeInsets { contentInsets }
 }

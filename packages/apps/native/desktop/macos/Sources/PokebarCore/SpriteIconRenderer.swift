@@ -3,6 +3,32 @@ import AppKit
 @MainActor
 enum SpriteIconRenderer {
     private static var touchBarFrameCache: [Int: [NSImage]] = [:]
+    private static var menuBarFrameCache: [Int: [NSImage]] = [:]
+
+    static func resizedCopy(of image: NSImage, size: NSSize) -> NSImage {
+        let resized = NSImage(size: size, flipped: false) { rect in
+            NSGraphicsContext.current?.imageInterpolation = .high
+            image.draw(in: rect)
+            return true
+        }
+        resized.isTemplate = false
+        return resized
+    }
+
+    static func menuBarAnimationFrames(
+        for monster: PocketMonster,
+        image: NSImage?
+    ) -> [NSImage] {
+        if let cached = menuBarFrameCache[monster.id] { return cached }
+        let frames = animationFrames(
+            image: image,
+            canvasSize: NSSize(width: 22, height: 22),
+            maximumContentSize: 18,
+            offsets: [0, -0.5, -1, -0.5, 0, 0.5, 1, 0.5]
+        )
+        menuBarFrameCache[monster.id] = frames
+        return frames
+    }
 
     static func touchBarAnimationFrames(
         for monster: PocketMonster,

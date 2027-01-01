@@ -2,8 +2,11 @@
 
 A small native AppKit Pokémon team builder. The glass-styled main window has
 six team slots; clicking a slot opens a separate chooser that shows only base
-Pokémon and groups them by generation. A transparent Dock companion mirrors the
-six slots, using dashed placeholders until Pokémon are assigned.
+Pokémon and groups them by generation. A transparent Dock companion and a
+team-only Touch Bar strip mirror the six slots, using dashed placeholders until
+Pokémon are assigned. The main window also scores team balance, can restrict
+selection and optimization to one generation, and can build a deterministic
+optimized team.
 
 ## Build
 
@@ -21,8 +24,8 @@ build/Pokebar.app
 
 It bundles:
 
-- `packages/landing/src/data/pocket-monsters.json` for id/name/evolution
-  metadata
+- `packages/landing/src/data/pocket-monsters.json` for id/name/evolution,
+  type, and base-stat metadata
 - `packages/assets/images/front/*.png` for local front sprites
 
 ## Refresh sprites
@@ -56,20 +59,49 @@ Team-builder controls in the main window:
 - left/right arrow keys switch the active slot
 - space assigns a random base Pokémon to the active slot
 - delete clears the active slot
+- the **Generation pool** popup scopes manual choices, random assignment, and
+  optimizer candidates to one generation (or all generations)
+- **Optimize Empty Slots** keeps every assigned slot and fills empty slots
+- **Rebuild Optimized Team** asks for confirmation, then replaces the full team
+  using the selected generation pool
 
 The chooser always lists unevolved/base Pokémon rather than evolved forms or
-alternate forms. Pokémon appear as glass cards with native sprites and names
-pinned at the bottom; clicking anywhere on a card chooses it. The search field
-filters base Pokémon across all generations by name or dex number. Teams are
-persisted locally. Assigned Pokémon are treated as
-evolution families: the compact window and transparent Dock strip advance the
-displayed stage every ten seconds. Empty Dock slots remain visible as clickable
-dashed placeholders; filled slots use native-resolution 96×96 sprites and a
-subtle animation. Sprite animations are disabled when macOS Reduce Motion is
-enabled.
+alternate forms. Pokémon appear as padded glass cards with native sprites and
+names pinned at the bottom; clicking anywhere on a card chooses it. The
+generation picker remains active while searching, and the search field filters
+only base Pokémon from the selected generation by name or dex number. Choosing
+a team-level generation pool locks the chooser to that generation. The pool and
+team are persisted locally; changing the pool does not delete existing
+assignments, but new manual/random/optimizer selections come only from the
+pool. Assigned Pokémon are treated as evolution families: the compact window
+and transparent Dock strip advance the displayed stage every ten seconds.
+Empty Dock slots remain visible as clickable dashed placeholders; filled slots
+use native-resolution 96×96 sprites and a subtle animation. Sprite animations
+are disabled when macOS Reduce Motion is enabled.
 
-Closing the main window does not quit Pokebar or remove the Dock companion;
-click Pokebar's Dock icon to reopen the team window. The Touch Bar remains
-available as a separate Pokédex browser with navigation and evolution-chain
-controls. The app requires macOS 13 or later; physical
-Touch Bar output requires a MacBook Pro model with a Touch Bar.
+The analysis panel scores the current team out of 100 across defensive synergy,
+super-effective STAB coverage, base-stat total, role breadth, and completeness.
+It lists shared weaknesses, offensive gaps, detected roles, and practical
+recommendations. Optimization is deterministic, keeps team members unique, and
+preserves already-assigned slots when filling empty slots. Rebuilding uses only
+the selected generation pool; optimizing empty slots still treats explicit
+existing assignments as fixed even if they were chosen before the pool changed.
+Species are evaluated through the highest-base-stat-total member of their
+evolution family. This is a species/type/base-stat heuristic: movesets,
+abilities, held items, EVs/IVs, and format-specific rules are intentionally
+outside the offline model.
+
+Closing the main window moves Pokebar into menu-bar mode: the Dock icon is
+hidden, while the transparent Dock companion and menu-bar status item keep
+running. Choosing **Quit** from Pokebar's Dock menu also moves the app into
+menu-bar mode instead of terminating it. Use the menu-bar item to reopen the
+team builder, show or hide the bottom companion, or quit Pokebar completely;
+the in-app **Cmd+Q** menu command also performs a real quit. System logout,
+restart, and shutdown termination are not intercepted.
+
+The Touch Bar is deliberately team-only: six compact slots mirror the current
+evolution stage, highlight the active slot, show placeholders for empty slots,
+and open the chooser when clicked. The menu-bar icon uses the active team slot
+(or the first filled slot) and animates in step with the ten-second evolution
+cycle. The app requires macOS 13 or later; physical Touch Bar output requires a
+MacBook Pro model with a Touch Bar.

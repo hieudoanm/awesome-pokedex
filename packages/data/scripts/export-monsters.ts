@@ -1,5 +1,5 @@
 // Distil db/pokemon.jsonl into the landing's pocket-monsters.json —
-// id, species, evolution-family ids, name and front-default sprite link only.
+// id, species, evolution-family ids, types, base stats, name and sprite link.
 // Run: node scripts/export-monsters.ts
 
 import { createReadStream, existsSync } from 'node:fs';
@@ -31,12 +31,23 @@ const EVOLUTION_INDEX_URL =
   'https://pokeapi.co/api/v2/evolution-chain/?limit=1000';
 const CONCURRENCY = 12;
 
+interface BaseStats {
+  hp: number;
+  attack: number;
+  defense: number;
+  specialAttack: number;
+  specialDefense: number;
+  speed: number;
+}
+
 interface PocketMonster {
   id: number;
   name: string;
   sprite: string | null;
   speciesId: number;
   evolutionIds: number[];
+  types: string[];
+  baseStats: BaseStats | null;
 }
 
 interface PokemonDocument {
@@ -45,6 +56,8 @@ interface PokemonDocument {
   is_default?: boolean;
   species?: { url?: string };
   sprites?: { front_default?: string | null };
+  types?: { slot?: number; type?: { name?: string } }[];
+  stats?: { base_stat?: number; stat?: { name?: string } }[];
 }
 
 interface EvolutionChainNode {
@@ -117,6 +130,50 @@ const loadPokemonDocuments = async (): Promise<PokemonDocument[]> => {
   return documents;
 };
 
+const typesFor = (document: PokemonDocument): string[] =>
+  (document.types ?? [])
+    .slice()
+    .sort((left, right) => (left.slot ?? 0) - (right.slot ?? 0))
+    .map((entry) => entry.type?.name)
+    .filter((name): name is string => typeof name === 'string');
+
+const baseStatsFor = (document: PokemonDocument): BaseStats | null => {
+  const stats: BaseStats = {
+    hp: 0,
+    attack: 0,
+    defense: 0,
+    specialAttack: 0,
+    specialDefense: 0,
+    speed: 0,
+  };
+  let found = false;
+  for (const entry of document.stats ?? []) {
+    if (typeof entry.base_stat !== 'number') continue;
+    found = true;
+    switch (entry.stat?.name) {
+      case 'hp':
+        stats.hp = entry.base_stat;
+        break;
+      case 'attack':
+        stats.attack = entry.base_stat;
+        break;
+      case 'defense':
+        stats.defense = entry.base_stat;
+        break;
+      case 'special-attack':
+        stats.specialAttack = entry.base_stat;
+        break;
+      case 'special-defense':
+        stats.specialDefense = entry.base_stat;
+        break;
+      case 'speed':
+        stats.speed = entry.base_stat;
+        break;
+    }
+  }
+  return found ? stats : null;
+};
+
 const evolutionLookup = (chains: number[][]): Map<number, number[]> => {
   const lookup = new Map<number, number[]>();
   for (const chain of chains) {
@@ -164,6 +221,8 @@ const run = async (): Promise<void> => {
       sprite: document.sprites?.front_default ?? null,
       speciesId,
       evolutionIds: evolutionIds.length > 0 ? evolutionIds : [document.id],
+      types: typesFor(document),
+      baseStats: baseStatsFor(document),
     });
   }
   monsters.sort((a, b) => a.id - b.id);

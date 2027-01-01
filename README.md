@@ -16,7 +16,8 @@ SQLite, and rendered as a fast static site.
   generation, and the dataset is validated in CI on every change.
 - **Pokebar for macOS** — build the offline AppKit team builder in
   [`packages/apps/native/desktop/macos`](packages/apps/native/desktop/macos/README.md)
-  with `make run`; it provides animated Touch Bar Pokémon and a persistent
+  with `make run`; it provides generation-scoped team analysis and
+  optimization, a team-only Touch Bar strip, menu-bar mode, and a persistent
   transparent Dock companion
 
 ## License

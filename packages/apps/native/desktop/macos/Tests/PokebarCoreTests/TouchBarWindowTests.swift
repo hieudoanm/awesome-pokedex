@@ -5,9 +5,13 @@ import XCTest
 @MainActor
 final class TouchBarWindowTests: XCTestCase {
     func testMakeTouchBarDelegatesToProvider() {
-        let controller = TouchBarController(store: PokemonStore(monsters: [
+        let store = PokemonStore(monsters: [
             PocketMonster(id: 1, name: "bulbasaur"),
-        ]))
+        ])
+        let controller = TouchBarController(
+            teamStore: TeamStore(pokemonStore: store),
+            evolutionCycler: EvolutionCycleController(store: store)
+        )
         let window = TouchBarWindow(
             contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
             styleMask: [.titled],
